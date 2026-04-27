@@ -41,15 +41,24 @@ def extraer_tarjetas_js(driver):
     return driver.execute_script(script)
 
 def buscar_precio_mercado(driver, busqueda, mercado):
-    # Ajustamos la URL según el supermercado
     base = "https://www.jumbo.cl" if mercado == "Jumbo" else "https://www.santaisabel.cl"
     url = f"{base}/busqueda?ft={busqueda.replace(' ', '%20')}"
     
     try:
         driver.get(url)
-        time.sleep(7)
+        print(f"⏳ Esperando que {mercado} responda...")
+        time.sleep(10) # Aumentamos a 10 segundos por si el internet está lento
+
+        # TRUCO: Intentar cerrar carteles de cookies que tapan el contenido
+        try:
+            # Este ID es el que usa Cencosud para su botón de aceptar cookies
+            driver.find_element(By.ID, "onetrust-accept-btn-handler").click()
+            time.sleep(1)
+        except:
+            pass
+
         driver.execute_script("window.scrollBy(0, 600);")
-        time.sleep(2)
+        time.sleep(3)
 
         bloques = extraer_tarjetas_js(driver)
         precios = []
@@ -57,14 +66,26 @@ def buscar_precio_mercado(driver, busqueda, mercado):
 
         for texto in bloques:
             t_low = texto.lower()
+            # Verificamos que el texto tenga el nombre del producto
             if all(pk in t_low for pk in palabras_clave):
                 matches = re.findall(r'\$\s*([\d\.]+)', texto)
                 if matches:
-                    val = int(matches[0].replace('.', ''))
-                    if 400 < val < 50000: precios.append(val)
+                    # Limpiamos el precio de puntos y signos
+                    val_str = matches[0].replace('.', '')
+                    if val_str.isdigit():
+                        val = int(val_str)
+                        if 400 < val < 50000: 
+                            precios.append(val)
         
-        return round(np.mean(precios[:3])) if precios else None
-    except:
+        if precios:
+            precio_final = round(np.mean(precios[:3]))
+            print(f"💰 {mercado} pillado: ${precio_final}")
+            return precio_final
+        
+        print(f"⚠️ {mercado} no mostró resultados para '{busqueda}'")
+        return None
+    except Exception as e:
+        print(f"❌ Error crítico en {mercado}: {e}")
         return None
 
 def enviar_a_api(prod, precio, mercado):
