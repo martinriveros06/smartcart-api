@@ -9,21 +9,37 @@ router = APIRouter(
     tags=["Products & Reports"]
 )
 
-# 1. Crear producto (Endpoint extra para poder inyectar datos a la DB)
+# 1. Crear o Actualizar producto (Sincronización inteligente)
 @router.post("/products", response_model=ProductModel)
 async def create_product(product: ProductModel):
-    # Convertimos el modelo a diccionario, respetando el alias "_id"
+    # Convertimos el modelo a diccionario
     product_dict = product.model_dump(by_alias=True)
     
-    # Verificamos si ya existe para no duplicar
-    existing = await product_collection.find_one({"_id": product_dict["_id"]})
-    if existing:
-        raise HTTPException(status_code=400, detail="El producto con este EAN ya existe")
-        
-    await product_collection.insert_one(product_dict)
+    # Extraemos el primer (y único) registro de precio que manda el bot en este turno
+    nuevo_precio = product_dict["price_history"][0]
+    
+    # Usamos update_one con upsert:
+    # Si el EAN no existe, lo crea. Si existe, agrega el nuevo precio al array.
+    await product_collection.update_one(
+        {"_id": product_dict["_id"]},
+        {
+            "$set": {
+                "name": product_dict["name"],
+                "category": product_dict["category"],
+                "attributes": product_dict.get("attributes", [])
+            },
+            # $addToSet agrega al array solo si el objeto no es idéntico, 
+            # ideal para no duplicar si corres el bot dos veces seguidas.
+            "$addToSet": {
+                "price_history": nuevo_precio
+            }
+        },
+        upsert=True
+    )
+    
     return product
 
-# 2. Obtener producto por ID (Criterio 8.1 de tu rúbrica)
+# 2. Obtener producto por ID
 @router.get("/products/{id}", response_model=ProductModel)
 async def get_product(id: str):
     product = await product_collection.find_one({"_id": id})
@@ -31,18 +47,16 @@ async def get_product(id: str):
         return product
     raise HTTPException(status_code=404, detail="Producto no encontrado")
 
-# 3. Búsqueda por categoría ordenada por precio ascendente (Criterio 8.2)
+# 3. Búsqueda por categoría ordenada
 @router.get("/products/category/{cat_id}", response_model=List[ProductModel])
 async def get_products_by_category(cat_id: str):
-    # Buscamos por categoría y ordenamos por el precio actual (1 = ascendente)
     cursor = product_collection.find({"category.id": cat_id}).sort("price_history.current_price", 1)
     products = await cursor.to_list(length=50)
     return products
 
-# 4. Agregación para reporte B2B de promedio de precios (Criterio 8.4)
+# 4. Agregación para reporte B2B
 @router.get("/reports/averages")
 async def get_price_averages():
-    # Pipeline de agregación tal cual lo exige el informe
     pipeline = [
         { "$unwind": "$price_history" },
         { "$group": { 
@@ -54,15 +68,12 @@ async def get_price_averages():
     result = await cursor.to_list(length=None)
     return result
 
-# 5. Búsqueda inteligente por nombre (Filtro para el Dashboard)
+# 5. Búsqueda inteligente por nombre
 @router.get("/search", response_model=List[ProductModel])
 async def search_products_by_name(q: str = ""):
     if not q:
-        # Si no escriben nada, devolvemos los últimos 20 productos
         cursor = product_collection.find().limit(20)
     else:
-        # Usamos un Regex (expresión regular) para buscar coincidencias
-        # $options: "i" hace que no importe si es mayúscula o minúscula
         query = {"name": {"$regex": q, "$options": "i"}}
         cursor = product_collection.find(query)
     
