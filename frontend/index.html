@@ -8,7 +8,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body { font-family: 'Inter', sans-serif; }
-        /* Scrollbar oscura para que combine */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #1f2937; }
         ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
@@ -49,8 +48,8 @@
                 Explorador de Catálogo
             </h2>
             <div class="flex gap-3 mb-6">
-                <input type="text" id="catIdInput" placeholder="Ej: C-10 (Busca tu categoría...)" class="w-full bg-gray-900 border border-gray-600 text-white p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent placeholder-gray-500">
-                <button onclick="buscarCategoria()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-6 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-900/50">
+                <input type="text" id="searchInput" placeholder="Busca por nombre (ej: aceite) o categoría..." class="w-full bg-gray-900 border border-gray-600 text-white p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent placeholder-gray-500">
+                <button onclick="buscarProductos()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-6 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-900/50">
                     Consultar
                 </button>
             </div>
@@ -64,22 +63,17 @@
     </div>
 
     <script>
-        // Configuración global de Chart.js para Modo Oscuro
-        Chart.defaults.color = '#9ca3af'; // Texto gris claro
-        Chart.defaults.borderColor = '#374151'; // Líneas divisorias oscuras
-
+        Chart.defaults.color = '#9ca3af';
+        Chart.defaults.borderColor = '#374151';
         let myChart = null;
 
         async function cargarPromedios() {
             try {
                 const response = await fetch('/api/v1/reports/averages');
                 const data = await response.json();
-                
                 const labels = data.map(item => item._id);
                 const values = data.map(item => item.avgPrice);
-
                 if(myChart) myChart.destroy();
-
                 const ctx = document.getElementById('promediosChart').getContext('2d');
                 myChart = new Chart(ctx, {
                     type: 'bar',
@@ -88,7 +82,7 @@
                         datasets: [{
                             label: 'Precio Promedio ($ CLP)',
                             data: values,
-                            backgroundColor: ['rgba(52, 211, 153, 0.8)', 'rgba(96, 165, 250, 0.8)'], // Esmeralda y Azul
+                            backgroundColor: ['rgba(52, 211, 153, 0.8)', 'rgba(96, 165, 250, 0.8)'],
                             borderColor: ['#10b981', '#3b82f6'],
                             borderWidth: 1,
                             borderRadius: 6,
@@ -98,9 +92,7 @@
                     options: { 
                         responsive: true, 
                         maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false } // Ocultamos la leyenda para que se vea más limpio
-                        },
+                        plugins: { legend: { display: false } },
                         scales: {
                             y: { beginAtZero: true, grid: { color: '#374151' } },
                             x: { grid: { display: false } }
@@ -112,29 +104,35 @@
             }
         }
 
-        async function buscarCategoria() {
-            const catId = document.getElementById('catIdInput').value;
+        // --- FUNCIÓN DE BÚSQUEDA CORREGIDA ---
+        async function buscarProductos() {
+            const query = document.getElementById('searchInput').value;
             const container = document.getElementById('resultados');
-            if(!catId) return;
+            if(!query) return;
 
-            container.innerHTML = '<div class="h-full flex items-center justify-center"><p class="text-blue-400 animate-pulse">Ejecutando consulta en MongoDB...</p></div>';
+            container.innerHTML = '<div class="h-full flex items-center justify-center"><p class="text-blue-400 animate-pulse">Consultando base de datos...</p></div>';
 
             try {
-                const response = await fetch(`/api/v1/products/category/${catId}`);
-                const data = await response.json();
+                // Primero intentamos buscar por NOMBRE (Búsqueda inteligente)
+                let response = await fetch(`/api/v1/search?q=${encodeURIComponent(query)}`);
+                let data = await response.json();
+                
+                // Si no hay resultados por nombre, intentamos por CATEGORÍA (por si acaso)
+                if (data.length === 0) {
+                    response = await fetch(`/api/v1/products/category/${query}`);
+                    data = await response.json();
+                }
                 
                 if(data.length === 0) {
-                    container.innerHTML = `<div class="h-full flex items-center justify-center"><p class="text-red-400">0 resultados encontrados.</p></div>`;
+                    container.innerHTML = `<div class="h-full flex items-center justify-center"><p class="text-red-400">0 resultados encontrados para "${query}".</p></div>`;
                     return;
                 }
 
                 container.innerHTML = ''; 
                 data.forEach(prod => {
-                    // Extraer precio y supermercado
                     const precioStr = prod.price_history.length > 0 ? `$${prod.price_history[0].current_price}` : 'N/A';
                     const superStr = prod.price_history.length > 0 ? prod.price_history[0].supermarket : 'Sin info';
                     
-                    // Generar etiquetas (badges) dinámicas desde el Attribute Pattern
                     let attributesHtml = '';
                     if (prod.attributes && prod.attributes.length > 0) {
                         prod.attributes.forEach(attr => {
@@ -143,11 +141,11 @@
                     }
 
                     container.innerHTML += `
-                        <div class="bg-gray-800 p-4 rounded-xl shadow border border-gray-700 hover:border-blue-500 transition-colors duration-200">
+                        <div class="bg-gray-800 p-4 rounded-xl shadow border border-gray-700 hover:border-emerald-500 transition-colors duration-200">
                             <div class="flex justify-between items-start mb-2">
                                 <div>
                                     <h3 class="font-bold text-white text-lg leading-tight">${prod.name}</h3>
-                                    <p class="text-xs text-gray-400 mt-1 font-mono">EAN: ${prod._id} | Retail: <span class="text-blue-400">${superStr}</span></p>
+                                    <p class="text-xs text-gray-400 mt-1 font-mono">EAN: ${prod._id} | Retail: <span class="text-emerald-400">${superStr}</span></p>
                                 </div>
                                 <div class="bg-gray-900 px-3 py-1 rounded-lg border border-gray-700">
                                     <span class="text-xl font-extrabold text-emerald-400">${precioStr}</span>
@@ -160,18 +158,16 @@
                     `;
                 });
             } catch (error) {
-                container.innerHTML = '<p class="text-red-500 text-center mt-4">Error de conexión con la API.</p>';
+                container.innerHTML = '<p class="text-red-500 text-center mt-4">Error de conexión con la API en Render.</p>';
             }
         }
 
-        // Cargar gráfico apenas entremos a la página
         window.onload = cargarPromedios;
         
-        // Permitir buscar apretando Enter
-        document.getElementById("catIdInput").addEventListener("keypress", function(event) {
+        document.getElementById("searchInput").addEventListener("keypress", function(event) {
             if (event.key === "Enter") {
                 event.preventDefault();
-                buscarCategoria();
+                buscarProductos();
             }
         });
     </script>
