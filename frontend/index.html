@@ -27,37 +27,56 @@
         </div>
     </div>
 
-    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 gap-8">
         
-        <div class="bg-gray-800 p-6 rounded-2xl shadow-2xl border border-gray-700 flex flex-col">
+        <div class="bg-gray-800 p-6 rounded-2xl shadow-2xl border border-gray-700">
             <h2 class="text-xl font-bold text-white mb-6 flex items-center">
                 <svg class="w-5 h-5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-                Promedio B2B por Cadena
+                Promedio B2B por Cadena (Total Catálogo)
             </h2>
-            <div class="relative flex-grow min-h-[300px]">
+            <div class="relative h-[250px]">
                 <canvas id="promediosChart"></canvas>
             </div>
-            <button onclick="cargarPromedios()" class="mt-6 w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl transition-all duration-200 shadow-lg shadow-blue-900/50">
-                Sincronizar Datos 🔄
+            <button onclick="cargarPromedios()" class="mt-4 text-xs text-blue-400 hover:text-blue-300 underline">
+                Actualizar gráfico manualmente
             </button>
         </div>
 
-        <div class="bg-gray-800 p-6 rounded-2xl shadow-2xl border border-gray-700 flex flex-col">
-            <h2 class="text-xl font-bold text-white mb-6 flex items-center">
-                <svg class="w-5 h-5 mr-2 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                Explorador de Catálogo
-            </h2>
-            <div class="flex gap-3 mb-6">
-                <input type="text" id="searchInput" placeholder="Busca por nombre (ej: aceite) o categoría..." class="w-full bg-gray-900 border border-gray-600 text-white p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent placeholder-gray-500">
-                <button onclick="buscarProductos()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-6 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-900/50">
-                    Consultar
-                </button>
+        <div class="bg-gray-800 p-6 rounded-2xl shadow-2xl border border-gray-700">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h2 class="text-xl font-bold text-white flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Matriz Comparativa de Precios
+                </h2>
+                
+                <div class="relative w-full md:w-80">
+                    <input type="text" id="searchInput" onkeyup="buscarProductos()" placeholder="Filtrar por nombre (ej: aceite, leche)..." 
+                           class="w-full bg-gray-900 border border-gray-600 text-white pl-10 pr-4 py-3 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm transition-all">
+                    <div class="absolute left-3 top-3.5 text-gray-500">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-gray-400 text-xs uppercase tracking-wider border-b border-gray-700">
+                            <th class="px-4 py-3 pb-4">Producto</th>
+                            <th class="px-4 py-3 pb-4 text-center">Precio Jumbo</th>
+                            <th class="px-4 py-3 pb-4 text-center">Precio Santa Isabel</th>
+                            <th class="px-4 py-3 pb-4 text-center text-emerald-400">Diferencia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaCuerpo" class="divide-y divide-gray-700">
+                        </tbody>
+                </table>
             </div>
             
-            <div id="resultados" class="overflow-y-auto flex-grow h-[260px] bg-gray-900 p-4 rounded-xl border border-gray-700 space-y-4">
-                <div class="h-full flex items-center justify-center">
-                    <p class="text-gray-500 text-sm italic">Esperando query de búsqueda...</p>
-                </div>
+            <div class="mt-6 flex justify-center">
+                <button onclick="sincronizarTodo()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-8 rounded-xl transition-all duration-200 shadow-lg shadow-blue-900/50 flex items-center">
+                    Sincronizar Todo 🔄
+                </button>
             </div>
         </div>
     </div>
@@ -67,12 +86,14 @@
         Chart.defaults.borderColor = '#374151';
         let myChart = null;
 
+        // Función para el gráfico de barras
         async function cargarPromedios() {
             try {
                 const response = await fetch('/api/v1/reports/averages');
                 const data = await response.json();
                 const labels = data.map(item => item._id);
                 const values = data.map(item => item.avgPrice);
+                
                 if(myChart) myChart.destroy();
                 const ctx = document.getElementById('promediosChart').getContext('2d');
                 myChart = new Chart(ctx, {
@@ -80,13 +101,13 @@
                     data: {
                         labels: labels,
                         datasets: [{
-                            label: 'Precio Promedio ($ CLP)',
+                            label: 'Precio Promedio',
                             data: values,
-                            backgroundColor: ['rgba(52, 211, 153, 0.8)', 'rgba(96, 165, 250, 0.8)'],
+                            backgroundColor: ['rgba(52, 211, 153, 0.8)', 'rgba(59, 130, 246, 0.8)'],
                             borderColor: ['#10b981', '#3b82f6'],
                             borderWidth: 1,
-                            borderRadius: 6,
-                            barThickness: 50
+                            borderRadius: 8,
+                            barThickness: 60
                         }]
                     },
                     options: { 
@@ -100,83 +121,72 @@
                     }
                 });
             } catch (error) {
-                console.error("Error al cargar promedios:", error);
+                console.error("Error promedios:", error);
             }
         }
 
+        // Función para cargar y filtrar la tabla comparativa
         async function buscarProductos() {
             const query = document.getElementById('searchInput').value;
-            const container = document.getElementById('resultados');
-            if(!query) return;
-
-            container.innerHTML = '<div class="h-full flex items-center justify-center"><p class="text-blue-400 animate-pulse">Consultando base de datos...</p></div>';
+            const tabla = document.getElementById('tablaCuerpo');
 
             try {
-                let response = await fetch(`/api/v1/search?q=${encodeURIComponent(query)}`);
-                let data = await response.json();
-                
-                if (data.length === 0) {
-                    response = await fetch(`/api/v1/products/category/${query}`);
-                    data = await response.json();
-                }
+                // Buscamos en la API (si está vacío, el endpoint devuelve los últimos registros)
+                const response = await fetch(`/api/v1/search?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
                 
                 if(data.length === 0) {
-                    container.innerHTML = `<div class="h-full flex items-center justify-center"><p class="text-red-400">0 resultados encontrados para "${query}".</p></div>`;
+                    tabla.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-gray-500 italic">No hay productos que coincidan con la búsqueda.</td></tr>`;
                     return;
                 }
 
-                container.innerHTML = ''; 
+                tabla.innerHTML = ''; 
                 data.forEach(prod => {
-                    // --- CAMBIO CLAVE: Mapeamos todos los supermercados y precios ---
-                    const retails = prod.price_history.map(ph => ph.supermarket).join(" & ");
-                    const comparativaHtml = prod.price_history.map(ph => `
-                        <div class="flex justify-between text-[11px] text-gray-400 border-t border-gray-700 pt-1 mt-1">
-                            <span>${ph.supermarket}</span>
-                            <span class="font-bold text-emerald-300">$${ph.current_price}</span>
-                        </div>
-                    `).join("");
-
-                    let attributesHtml = '';
-                    if (prod.attributes && prod.attributes.length > 0) {
-                        prod.attributes.forEach(attr => {
-                            attributesHtml += `<span class="inline-block bg-gray-700 text-gray-300 text-[10px] px-2 py-1 rounded-md mr-1 mb-1 border border-gray-600 uppercase tracking-wider">${attr.k}: ${attr.v}</span>`;
-                        });
+                    // Buscamos los precios específicos en el historial
+                    const pJumbo = prod.price_history.find(ph => ph.supermarket === "Jumbo")?.current_price;
+                    const pSanta = prod.price_history.find(ph => ph.supermarket === "Santa Isabel")?.current_price;
+                    
+                    // Lógica de diferencia
+                    let diffHtml = '<span class="text-gray-600">--</span>';
+                    if(pJumbo && pSanta) {
+                        const diff = pJumbo - pSanta;
+                        const color = diff <= 0 ? 'text-emerald-400' : 'text-red-400';
+                        const signo = diff > 0 ? '+' : '';
+                        diffHtml = `<span class="${color} font-bold bg-gray-900/50 px-2 py-1 rounded text-xs">${signo}${diff.toLocaleString('es-CL')}</span>`;
                     }
 
-                    container.innerHTML += `
-                        <div class="bg-gray-800 p-4 rounded-xl shadow border border-gray-700 hover:border-emerald-500 transition-colors duration-200">
-                            <div class="flex justify-between items-start mb-2">
-                                <div>
-                                    <h3 class="font-bold text-white text-lg leading-tight">${prod.name}</h3>
-                                    <p class="text-xs text-gray-400 mt-1 font-mono">EAN: ${prod._id} | Retails: <span class="text-emerald-400">${retails}</span></p>
-                                </div>
-                                <div class="bg-gray-900 px-3 py-1 rounded-lg border border-gray-700 text-right">
-                                    <span class="text-xl font-extrabold text-emerald-400">$${prod.price_history[0].current_price}</span>
-                                    <p class="text-[10px] text-gray-500">Último valor</p>
-                                </div>
-                            </div>
-                            <div class="mt-2">
-                                ${comparativaHtml}
-                            </div>
-                            <div class="mt-3 flex flex-wrap">
-                                ${attributesHtml}
-                            </div>
-                        </div>
+                    tabla.innerHTML += `
+                        <tr class="hover:bg-gray-700/30 transition-all">
+                            <td class="px-4 py-4">
+                                <div class="font-bold text-white text-sm">${prod.name}</div>
+                                <div class="text-[10px] text-gray-500 font-mono tracking-tighter">${prod._id}</div>
+                            </td>
+                            <td class="px-4 py-4 text-center text-emerald-400 font-mono text-sm">
+                                ${pJumbo ? '$' + pJumbo.toLocaleString('es-CL') : '--'}
+                            </td>
+                            <td class="px-4 py-4 text-center text-blue-400 font-mono text-sm">
+                                ${pSanta ? '$' + pSanta.toLocaleString('es-CL') : '--'}
+                            </td>
+                            <td class="px-4 py-4 text-center">
+                                ${diffHtml}
+                            </td>
+                        </tr>
                     `;
                 });
             } catch (error) {
-                container.innerHTML = '<p class="text-red-500 text-center mt-4">Error de conexión con la API en Render.</p>';
+                console.error("Error de tabla:", error);
             }
         }
 
-        window.onload = cargarPromedios;
-        
-        document.getElementById("searchInput").addEventListener("keypress", function(event) {
-            if (event.key === "Enter") {
-                event.preventDefault();
-                buscarProductos();
-            }
-        });
+        function sincronizarTodo() {
+            cargarPromedios();
+            buscarProductos();
+        }
+
+        // CARGA INICIAL
+        window.onload = () => {
+            sincronizarTodo();
+        };
     </script>
 </body>
 </html>

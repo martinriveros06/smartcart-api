@@ -1,0 +1,30 @@
+name: SmartCart Scraper Cron
+
+on:
+  schedule:
+    # Esto corre cada 1 hora (minuto 0 de cada hora)
+    - cron: '0 * * * *'
+  workflow_dispatch: # Permite ejecutarlo a mano desde GitHub para probar
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v3
+
+      - name: Configurar Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install selenium selenium-stealth requests schedule
+
+      - name: Ejecutar Scraper
+        run: python scraper.py
+        env:
+          # Si usas variables de entorno para la URL de la API, ponlas aquí
+          API_URL: ${{ secrets.API_URL }}

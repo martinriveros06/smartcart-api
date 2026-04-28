@@ -24,6 +24,18 @@ PRODUCTOS_A_MONITOREAR = [
     {"id": "EAN-7801444000001", "name": "Platano", "categoria_id": "C-40", "categoria_nombre": "Frutas y Verduras"},
     {"id": "EAN-7801444000002", "name": "Palta Hass", "categoria_id": "C-40", "categoria_nombre": "Frutas y Verduras"},
 
+    # BEBIDAS ENERGÉTICAS
+    {"id": "EAN-9000000000001", "name": "Red Bull 250ml", "categoria_id": "C-60", "categoria_nombre": "Bebidas"},
+    {"id": "EAN-9000000000002", "name": "Monster Energy 473ml", "categoria_id": "C-60", "categoria_nombre": "Bebidas"},
+    
+    # SNACKS
+    {"id": "EAN-9000000000003", "name": "Papas Fritas Lays 200g", "categoria_id": "C-10", "categoria_nombre": "Abarrotes"},
+    {"id": "EAN-9000000000004", "name": "Ramitas Saladas", "categoria_id": "C-10", "categoria_nombre": "Abarrotes"},
+    
+    # AGUAS Y BEBIDAS
+    {"id": "EAN-9000000000005", "name": "Bebida Cola Zero 1.5L", "categoria_id": "C-60", "categoria_nombre": "Bebidas"},
+    {"id": "EAN-9000000000006", "name": "Agua Mineral Sin Gas 1.5L", "categoria_id": "C-60", "categoria_nombre": "Bebidas"},
+
     # LIMPIEZA
     {"id": "EAN-7801555000001", "name": "Detergente Ropa", "categoria_id": "C-50", "categoria_nombre": "Limpieza"},
     {"id": "EAN-7801555000002", "name": "Papel Higienico 8 un", "categoria_id": "C-50", "categoria_nombre": "Limpieza"}
